@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Community App Testing GANTT</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; background-color: #fcfcfc; color: #333; }
+        .kare-orange { color: #F16B24; }
+        .bg-kare-orange { background-color: #F16B24; }
+        
+        .gantt-row {
+            display: grid;
+            align-items: center;
+            height: 54px;
+            border-bottom: 1px solid #f3f4f6;
+            position: relative;
+        }
+        .gantt-bar {
+            height: 32px;
+            border-radius: 6px;
+            z-index: 10;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px -1px rgba(241, 107, 36, 0.2);
+            width: 100%;
+        }
+        .day-column {
+            border-right: 1px solid #f0f0f0;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #9ca3af;
+            padding-top: 10px;
+            height: 100%;
+        }
+        .weekend-bg {
+            background-color: #f9fafb;
+        }
+        .today-line {
+            position: absolute;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background-color: #ef4444;
+            z-index: 50;
+            pointer-events: none;
+        }
+        .sticky-col {
+            position: sticky;
+            left: 0;
+            background: white;
+            z-index: 60;
+            border-right: 2px solid #F16B24;
+            height: 100%;
+            display: flex;
+            align-items: center;
+        }
+        .state-badge {
+            font-size: 8px;
+            padding: 1px 4px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            font-weight: 800;
+        }
+        .azure-link:hover {
+            text-decoration: underline;
+            color: #2563eb;
+        }
+        .grid-cell {
+            border-right: 1px solid #f3f4f6;
+            height: 100%;
+        }
+    </style>
+</head>
+<body class="p-6 md:p-12">
+
+    <header class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center mb-10 border-b-4 border-[#F16B24] pb-6">
+        <div class="flex items-center gap-6">
+            <img src="https://www.doyoukare.com/wp-content/uploads/2021/05/cropped-Kare_Header_Logo.png" alt="KARE Logo" width="171" height="56" class="object-contain">
+            <div class="h-12 w-1 bg-gray-200 hidden md:block"></div>
+            <div>
+                <h1 class="text-3xl font-black uppercase tracking-tight text-gray-800">Community App Testing GANTT</h1>
+                <p class="text-gray-500 font-medium italic">QA execution based on Due Dates</p>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto">
+        <div class="flex items-center gap-4 mb-6">
+            <span class="bg-[#F16B24] text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Due Date View</span>
+            <div class="h-px bg-orange-100 flex-grow"></div>
+            <button onclick="loadCSVFile()" class="bg-[#F16B24] text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider hover:bg-orange-600 transition-colors flex items-center gap-2">
+                <span>📊</span> LOAD CSV
+            </button>
+            <div id="date-range-label" class="text-xs font-bold text-gray-400 uppercase tracking-widest"></div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto" id="gantt-scroll-container">
+                <div id="gantt-master-container" class="min-w-max">
+                    <div id="gantt-header" class="flex border-b border-gray-200 bg-gray-50 h-14">
+                        <div class="sticky-col w-80 px-4 text-xs font-black uppercase tracking-widest text-gray-400 bg-gray-50">Feature Title</div>
+                    </div>
+                    <div id="gantt-body" class="relative">
+                        <div class="p-10 text-center text-gray-400 italic">Please upload the CSV file to visualize the schedule.</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 flex gap-8 justify-center">
+            <div class="flex items-center gap-2">
+                <div class="w-4 h-4 rounded bg-kare-orange"></div>
+                <span class="text-xs font-bold text-gray-600 uppercase">Due Date Milestone</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-4 h-4 rounded bg-gray-100 border border-gray-200"></div>
+                <span class="text-xs font-bold text-gray-600 uppercase">Weekends</span>
+            </div>
+            <div class="flex items-center gap-2">
+                <div class="w-1 h-4 bg-red-500"></div>
+                <span class="text-xs font-bold text-gray-600 uppercase">Today</span>
+            </div>
+        </div>
+    </main>
+
+    <footer class="max-w-7xl mx-auto mt-20 pb-10 text-center border-t border-gray-100 pt-8">
+        <p class="text-gray-400 text-xs uppercase font-bold tracking-widest">KARE Community App • QA Dashboard</p>
+    </footer>
+
+    <script>
+        function loadCSVFile() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.csv';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const csvData = event.target.result;
+                    const tasks = parseCSV(csvData);
+                    renderGantt(tasks);
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        function parseCSV(csv) {
+            const lines = csv.split(/\r?\n/);
+            const tasks = [];
+
+            for (let i = 1; i < lines.length; i++) {
+                if (!lines[i].trim()) continue;
+                
+                const values = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
+                if (!values || values.length < 6) continue;
+
+                const clean = (val) => val.replace(/^"|"$/g, '').trim();
+
+                const state = clean(values[0]);
+                const id = clean(values[1]);
+                const title = clean(values[3]);
+                const dueDateStr = clean(values[5]);
+
+                const dueDate = new Date(dueDateStr);
+                if (isNaN(dueDate.getTime())) continue;
+
+                tasks.push({
+                    id: id,
+                    title: title,
+                    dueDate: dueDate,
+                    state: state
+                });
+            }
+            return tasks;
+        }
+
+        function renderGantt(tasks) {
+            const body = document.getElementById('gantt-body');
+            const header = document.getElementById('gantt-header');
+            const rangeLabel = document.getElementById('date-range-label');
+
+            body.innerHTML = '';
+            header.innerHTML = '<div class="sticky-col w-80 px-4 text-xs font-black uppercase tracking-widest text-gray-400 bg-gray-50">Feature Title</div>';
+
+            if (tasks.length === 0) return;
+
+            const allDates = tasks.map(t => t.dueDate.getTime());
+            const minDate = new Date(Math.min(...allDates));
+            const maxDate = new Date(Math.max(...allDates));
+
+            // Calendar margins
+            minDate.setDate(minDate.getDate() - 3);
+            maxDate.setDate(maxDate.getDate() + 7);
+
+            const totalDays = Math.ceil((maxDate - minDate) / (1000 * 60 * 60 * 24));
+            const dayWidth = 45;
+            const sidebarWidth = 320;
+
+            rangeLabel.innerText = `${minDate.toLocaleDateString('en-US', {month:'short', day:'numeric'})} - ${maxDate.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}`;
+
+            const weekendIndices = [];
+
+            // Header Generation
+            for (let i = 0; i < totalDays; i++) {
+                const current = new Date(minDate);
+                current.setDate(minDate.getDate() + i);
+                const dayEl = document.createElement('div');
+                dayEl.className = 'day-column';
+                dayEl.style.minWidth = `${dayWidth}px`;
+                
+                const dayOfWeek = current.getDay();
+                const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
+                if (isWeekend) {
+                    dayEl.classList.add('weekend-bg');
+                    weekendIndices.push(i);
+                }
+
+                dayEl.innerHTML = `
+                    <span class="block font-black ${isWeekend ? 'text-gray-400' : 'text-gray-600'}">${current.getDate()}</span>
+                    <span class="text-[9px] uppercase ${isWeekend ? 'text-gray-300' : 'text-gray-400'}">${current.toLocaleString('en-US', {weekday: 'short'})}</span>
+                `;
+                header.appendChild(dayEl);
+            }
+
+            // Rows Generation
+            tasks.sort((a, b) => a.dueDate - b.dueDate).forEach(task => {
+                const row = document.createElement('div');
+                row.className = 'gantt-row';
+                row.style.gridTemplateColumns = `${sidebarWidth}px repeat(${totalDays}, ${dayWidth}px)`;
+
+                // Sidebar column
+                const titleCol = document.createElement('div');
+                titleCol.className = 'sticky-col px-4';
+                
+                let stateColor = "bg-gray-100 text-gray-500";
+                if(task.state === "Resolved") stateColor = "bg-green-100 text-green-700";
+                if(task.state === "In Review") stateColor = "bg-blue-100 text-blue-700";
+                if(task.state === "Active") stateColor = "bg-orange-100 text-orange-700";
+
+                titleCol.innerHTML = `
+                    <div class="truncate w-full py-2">
+                        <div class="flex items-center gap-2 mb-0.5">
+                            <a href="https://dev.azure.com/DoyouKare/Kare/_workitems/edit/${task.id}" 
+                               target="_blank" 
+                               class="text-[10px] text-orange-500 font-bold azure-link">#${task.id}</a>
+                            <span class="text-[8px] text-gray-400 font-bold uppercase tracking-tighter">DEV Status:</span>
+                            <span class="state-badge ${stateColor}">${task.state}</span>
+                        </div>
+                        <span class="text-[11px] font-bold text-gray-700 block truncate uppercase leading-tight">${task.title}</span>
+                    </div>`;
+                row.appendChild(titleCol);
+
+                // Grid cells and Bar positioning
+                const taskDayIndex = Math.floor((task.dueDate - minDate) / (1000 * 60 * 60 * 24));
+
+                for (let i = 0; i < totalDays; i++) {
+                    const cell = document.createElement('div');
+                    cell.className = 'grid-cell flex items-center justify-center';
+                    if (weekendIndices.includes(i)) {
+                        cell.classList.add('weekend-bg');
+                    }
+                    
+                    if (i === taskDayIndex) {
+                        const bar = document.createElement('div');
+                        bar.className = 'gantt-bar bg-kare-orange';
+                        cell.appendChild(bar);
+                    }
+                    
+                    row.appendChild(cell);
+                }
+
+                body.appendChild(row);
+            });
+
+            // Today Marker
+            const today = new Date(); 
+            if (today >= minDate && today <= maxDate) {
+                const todayOffset = (today - minDate) / (1000 * 60 * 60 * 24);
+                const line = document.createElement('div');
+                line.className = 'today-line';
+                line.style.left = `${sidebarWidth + (todayOffset * dayWidth)}px`;
+                body.appendChild(line);
+            }
+        }
+    </script>
+</body>
+</html>

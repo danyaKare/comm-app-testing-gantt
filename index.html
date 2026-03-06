@@ -3,288 +3,282 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Community App Testing GANTT</title>
+    <title>KARE QA: Community App Testing Progress</title>
     <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
     <style>
         body { font-family: 'Inter', sans-serif; background-color: #fcfcfc; color: #333; }
-        .kare-orange { color: #F16B24; }
-        .bg-kare-orange { background-color: #F16B24; }
-        
-        .gantt-row {
-            display: grid;
-            align-items: center;
-            height: 54px;
-            border-bottom: 1px solid #f3f4f6;
-            position: relative;
-        }
-        .gantt-bar {
-            height: 32px;
-            border-radius: 6px;
-            z-index: 10;
-            transition: all 0.3s ease;
-            box-shadow: 0 4px 6px -1px rgba(241, 107, 36, 0.2);
-            width: 100%;
-        }
-        .day-column {
-            border-right: 1px solid #f0f0f0;
-            text-align: center;
-            font-size: 0.7rem;
-            color: #9ca3af;
-            padding-top: 10px;
-            height: 100%;
-        }
-        .weekend-bg {
-            background-color: #f9fafb;
-        }
-        .today-line {
-            position: absolute;
-            top: 0;
-            bottom: 0;
-            width: 2px;
-            background-color: #ef4444;
-            z-index: 50;
-            pointer-events: none;
-        }
-        .sticky-col {
-            position: sticky;
-            left: 0;
-            background: white;
-            z-index: 60;
-            border-right: 2px solid #F16B24;
-            height: 100%;
-            display: flex;
-            align-items: center;
-        }
-        .state-badge {
-            font-size: 8px;
-            padding: 1px 4px;
-            border-radius: 4px;
-            text-transform: uppercase;
-            font-weight: 800;
-        }
-        .azure-link:hover {
-            text-decoration: underline;
-            color: #2563eb;
-        }
-        .grid-cell {
-            border-right: 1px solid #f3f4f6;
-            height: 100%;
-        }
+        .kare-orange-bg { background-color: #F16B24; }
+        .kare-orange-text { color: #F16B24; }
+        .canvas-card { background: white; border: 1px solid #e5e7eb; border-radius: 12px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05); transition: transform 0.2s; }
+        .table-header-kare { background-color: #F16B24; color: white; }
+        .table-header-dark { background-color: #1a1a1a; color: white; }
+        .chart-container { position: relative; height: 280px; width: 100%; }
+        .stat-value { font-size: 3rem; line-height: 1; font-weight: 900; }
+        .progress-bar-bg { background-color: #e5e7eb; height: 8px; border-radius: 4px; overflow: hidden; margin-top: 10px; }
+        .progress-bar-fill { background-color: #F16B24; height: 100%; transition: width 0.5s ease-in-out; }
     </style>
 </head>
-<body class="p-6 md:p-12">
+<body class="p-4 md:p-8">
 
-    <header class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-start md:items-center mb-10 border-b-4 border-[#F16B24] pb-6">
-        <div class="flex items-center gap-6">
-            <img src="https://www.doyoukare.com/wp-content/uploads/2021/05/cropped-Kare_Header_Logo.png" alt="KARE Logo" width="171" height="56" class="object-contain">
-            <div class="h-12 w-1 bg-gray-200 hidden md:block"></div>
+    <div class="max-w-7xl mx-auto">
+        <!-- HEADER SECTION -->
+        <header class="flex flex-col md:flex-row justify-between items-start md:items-center mb-10 gap-4 border-b pb-8">
             <div>
-                <h1 class="text-3xl font-black uppercase tracking-tight text-gray-800">Community App Testing GANTT</h1>
-                <p class="text-gray-500 font-medium italic">QA execution based on Due Dates</p>
+                <h1 class="text-5xl font-black uppercase tracking-tighter leading-none">
+                    Community App <span class="kare-orange-text italic">Testing Progress</span>
+                </h1>
+                <p class="text-gray-400 font-bold mt-2 tracking-widest uppercase text-xs">QA Execution & Coverage Canvas</p>
+            </div>
+            <div class="flex flex-col items-end">
+                <input type="file" id="csvInput" class="hidden" accept=".csv">
+                <button onclick="document.getElementById('csvInput').click()" class="kare-orange-bg text-white px-8 py-3 rounded-full font-black text-sm hover:scale-105 transition-all shadow-lg uppercase">
+                    Sync CSV Data
+                </button>
+                <p class="text-[10px] text-gray-400 mt-2 font-mono uppercase italic" id="last-update">Update: March 2026</p>
+            </div>
+        </header>
+
+        <!-- KPI CANVAS ROW -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">
+            <!-- USER STORIES TESTING COVERAGE -->
+            <div class="canvas-card p-6 border-l-4 border-orange-500">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">User stories testing coverage</p>
+                <div class="flex items-baseline gap-2">
+                    <p class="stat-value kare-orange-text" id="stat-us-covered">0</p>
+                    <p class="text-2xl font-bold text-gray-300">/</p>
+                    <p class="text-2xl font-bold text-gray-400" id="stat-us-remaining">0</p>
+                </div>
+                <div class="progress-bar-bg">
+                    <div id="us-progress-fill" class="progress-bar-fill" style="width: 0%;"></div>
+                </div>
+                <p class="text-[10px] text-gray-400 mt-2 font-bold uppercase tracking-tight">Covered / Remaining to cover</p>
+            </div>
+
+            <!-- TOTAL TEST CASES -->
+            <div class="canvas-card p-6 border-l-4 border-gray-200">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Total Test Cases Linked</p>
+                <p class="stat-value text-gray-800" id="stat-tc">0</p>
+            </div>
+
+            <!-- BUGS FOUND -->
+            <div class="canvas-card p-6 border-l-4 border-red-600">
+                <p class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-2">Bugs Found</p>
+                <p class="stat-value text-red-600" id="stat-bugs">0</p>
             </div>
         </div>
-    </header>
 
-    <main class="max-w-7xl mx-auto">
-        <div class="flex items-center gap-4 mb-6">
-            <span class="bg-[#F16B24] text-white px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">Due Date View</span>
-            <div class="h-px bg-orange-100 flex-grow"></div>
-            <button onclick="loadCSVFile()" class="bg-[#F16B24] text-white px-4 py-2 rounded text-xs font-bold uppercase tracking-wider hover:bg-orange-600 transition-colors flex items-center gap-2">
-                <span>📊</span> LOAD CSV
-            </button>
-            <div id="date-range-label" class="text-xs font-bold text-gray-400 uppercase tracking-widest"></div>
-        </div>
+        <!-- MAIN DATA VISUALIZATION -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+            <div class="canvas-card p-8">
+                <h3 class="font-black text-xl uppercase italic tracking-tight mb-6">Tests per Requirement</h3>
+                <div class="chart-container">
+                    <canvas id="coverageChart"></canvas>
+                </div>
+            </div>
 
-        <div class="bg-white rounded-xl shadow-2xl border border-gray-100 overflow-hidden">
-            <div class="overflow-x-auto" id="gantt-scroll-container">
-                <div id="gantt-master-container" class="min-w-max">
-                    <div id="gantt-header" class="flex border-b border-gray-200 bg-gray-50 h-14">
-                        <div class="sticky-col w-80 px-4 text-xs font-black uppercase tracking-widest text-gray-400 bg-gray-50">Feature Title</div>
-                    </div>
-                    <div id="gantt-body" class="relative">
-                        <div class="p-10 text-center text-gray-400 italic">Please upload the CSV file to visualize the schedule.</div>
-                    </div>
+            <div class="canvas-card p-8">
+                <h3 class="font-black text-xl uppercase italic tracking-tight mb-6">Execution Distribution</h3>
+                <div class="chart-container">
+                    <canvas id="executionChart"></canvas>
                 </div>
             </div>
         </div>
 
-        <div class="mt-8 flex gap-8 justify-center">
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 rounded bg-kare-orange"></div>
-                <span class="text-xs font-bold text-gray-600 uppercase">Due Date Milestone</span>
+        <!-- LOWER SECTION: STORIES & BUGS -->
+        <div class="grid grid-cols-1 lg:grid-cols-5 gap-8 mb-12">
+            <div class="lg:col-span-3 canvas-card overflow-hidden">
+                <div class="p-4 border-b bg-gray-50 flex justify-between items-center">
+                    <h3 class="font-black text-sm uppercase">Functional Coverage Detailed</h3>
+                    <span class="text-[10px] font-bold text-gray-400">CSV DATA</span>
+                </div>
+                <div class="overflow-y-auto max-h-[400px]">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="sticky top-0 table-header-kare font-black uppercase tracking-widest text-[9px]">
+                            <tr>
+                                <th class="p-3">User Story Name</th>
+                                <th class="p-3 text-center">Tests</th>
+                                <th class="p-3 text-center">Bugs</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stories-table-body">
+                            <tr><td colspan="3" class="p-10 text-center text-gray-400 italic">Sync CSV to load data</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-            <div class="flex items-center gap-2">
-                <div class="w-4 h-4 rounded bg-gray-100 border border-gray-200"></div>
-                <span class="text-xs font-bold text-gray-600 uppercase">Weekends</span>
-            </div>
-            <div class="flex items-center gap-2">
-                <div class="w-1 h-4 bg-red-500"></div>
-                <span class="text-xs font-bold text-gray-600 uppercase">Today</span>
+
+            <div class="lg:col-span-2 canvas-card overflow-hidden">
+                <div class="p-4 border-b bg-red-50 flex justify-between items-center">
+                    <h3 class="font-black text-sm uppercase text-red-600">Detected Bugs</h3>
+                    <span class="text-[10px] font-bold bg-red-600 text-white px-2 py-0.5 rounded">LIST</span>
+                </div>
+                <div class="overflow-y-auto max-h-[400px]">
+                    <table class="w-full text-left border-collapse text-xs">
+                        <thead class="sticky top-0 table-header-dark font-black uppercase tracking-widest text-[9px]">
+                            <tr>
+                                <th class="p-3">ID</th>
+                                <th class="p-3">Bug Description</th>
+                            </tr>
+                        </thead>
+                        <tbody id="bug-table-body">
+                            <tr><td colspan="2" class="p-10 text-center text-gray-400 italic">No bugs detected</td></tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
         </div>
-    </main>
 
-    <footer class="max-w-7xl mx-auto mt-20 pb-10 text-center border-t border-gray-100 pt-8">
-        <p class="text-gray-400 text-xs uppercase font-bold tracking-widest">KARE Community App • QA Dashboard</p>
-    </footer>
+        <footer class="mt-16 pt-8 border-t flex justify-between items-center">
+            <div class="flex items-center gap-4">
+                <div class="w-8 h-8 kare-orange-bg rounded-sm flex items-center justify-center text-white font-black text-xs italic">K</div>
+                <p class="text-[10px] text-gray-400 uppercase font-bold tracking-widest">Internal QA Asset • Community App v2.0</p>
+            </div>
+            <p class="text-[10px] text-gray-300 font-medium italic">Strategic Quality Canvas</p>
+        </footer>
+    </div>
 
     <script>
-        function loadCSVFile() {
-            const input = document.createElement('input');
-            input.type = 'file';
-            input.accept = '.csv';
-            input.onchange = (e) => {
-                const file = e.target.files[0];
-                const reader = new FileReader();
-                reader.onload = (event) => {
-                    const csvData = event.target.result;
-                    const tasks = parseCSV(csvData);
-                    renderGantt(tasks);
-                };
-                reader.readAsText(file);
-            };
-            input.click();
-        }
+        let coverageChart, executionChart;
 
-        function parseCSV(csv) {
-            const lines = csv.split(/\r?\n/);
-            const tasks = [];
+        function initCharts(labels, coverageData, executionStats) {
+            const ctx1 = document.getElementById('coverageChart').getContext('2d');
+            const ctx2 = document.getElementById('executionChart').getContext('2d');
 
-            for (let i = 1; i < lines.length; i++) {
-                if (!lines[i].trim()) continue;
-                
-                const values = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g);
-                if (!values || values.length < 6) continue;
-
-                const clean = (val) => val.replace(/^"|"$/g, '').trim();
-
-                const state = clean(values[0]);
-                const id = clean(values[1]);
-                const title = clean(values[3]);
-                const dueDateStr = clean(values[5]);
-
-                const dueDate = new Date(dueDateStr);
-                if (isNaN(dueDate.getTime())) continue;
-
-                tasks.push({
-                    id: id,
-                    title: title,
-                    dueDate: dueDate,
-                    state: state
-                });
-            }
-            return tasks;
-        }
-
-        function renderGantt(tasks) {
-            const body = document.getElementById('gantt-body');
-            const header = document.getElementById('gantt-header');
-            const rangeLabel = document.getElementById('date-range-label');
-
-            body.innerHTML = '';
-            header.innerHTML = '<div class="sticky-col w-80 px-4 text-xs font-black uppercase tracking-widest text-gray-400 bg-gray-50">Feature Title</div>';
-
-            if (tasks.length === 0) return;
-
-            const allDates = tasks.map(t => t.dueDate.getTime());
-            const minDate = new Date(Math.min(...allDates));
-            const maxDate = new Date(Math.max(...allDates));
-
-            // Calendar margins
-            minDate.setDate(minDate.getDate() - 3);
-            maxDate.setDate(maxDate.getDate() + 7);
-
-            const totalDays = Math.ceil((maxDate - minDate) / (1000 * 60 * 60 * 24));
-            const dayWidth = 45;
-            const sidebarWidth = 320;
-
-            rangeLabel.innerText = `${minDate.toLocaleDateString('en-US', {month:'short', day:'numeric'})} - ${maxDate.toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'})}`;
-
-            const weekendIndices = [];
-
-            // Header Generation
-            for (let i = 0; i < totalDays; i++) {
-                const current = new Date(minDate);
-                current.setDate(minDate.getDate() + i);
-                const dayEl = document.createElement('div');
-                dayEl.className = 'day-column';
-                dayEl.style.minWidth = `${dayWidth}px`;
-                
-                const dayOfWeek = current.getDay();
-                const isWeekend = dayOfWeek === 0 || dayOfWeek === 6;
-                if (isWeekend) {
-                    dayEl.classList.add('weekend-bg');
-                    weekendIndices.push(i);
-                }
-
-                dayEl.innerHTML = `
-                    <span class="block font-black ${isWeekend ? 'text-gray-400' : 'text-gray-600'}">${current.getDate()}</span>
-                    <span class="text-[9px] uppercase ${isWeekend ? 'text-gray-300' : 'text-gray-400'}">${current.toLocaleString('en-US', {weekday: 'short'})}</span>
-                `;
-                header.appendChild(dayEl);
-            }
-
-            // Rows Generation
-            tasks.sort((a, b) => a.dueDate - b.dueDate).forEach(task => {
-                const row = document.createElement('div');
-                row.className = 'gantt-row';
-                row.style.gridTemplateColumns = `${sidebarWidth}px repeat(${totalDays}, ${dayWidth}px)`;
-
-                // Sidebar column
-                const titleCol = document.createElement('div');
-                titleCol.className = 'sticky-col px-4';
-                
-                let stateColor = "bg-gray-100 text-gray-500";
-                if(task.state === "Resolved") stateColor = "bg-green-100 text-green-700";
-                if(task.state === "In Review") stateColor = "bg-blue-100 text-blue-700";
-                if(task.state === "Active") stateColor = "bg-orange-100 text-orange-700";
-
-                titleCol.innerHTML = `
-                    <div class="truncate w-full py-2">
-                        <div class="flex items-center gap-2 mb-0.5">
-                            <a href="https://dev.azure.com/DoyouKare/Kare/_workitems/edit/${task.id}" 
-                               target="_blank" 
-                               class="text-[10px] text-orange-500 font-bold azure-link">#${task.id}</a>
-                            <span class="text-[8px] text-gray-400 font-bold uppercase tracking-tighter">DEV Status:</span>
-                            <span class="state-badge ${stateColor}">${task.state}</span>
-                        </div>
-                        <span class="text-[11px] font-bold text-gray-700 block truncate uppercase leading-tight">${task.title}</span>
-                    </div>`;
-                row.appendChild(titleCol);
-
-                // Grid cells and Bar positioning
-                const taskDayIndex = Math.floor((task.dueDate - minDate) / (1000 * 60 * 60 * 24));
-
-                for (let i = 0; i < totalDays; i++) {
-                    const cell = document.createElement('div');
-                    cell.className = 'grid-cell flex items-center justify-center';
-                    if (weekendIndices.includes(i)) {
-                        cell.classList.add('weekend-bg');
+            if (coverageChart) coverageChart.destroy();
+            if (executionChart) executionChart.destroy();
+            
+            coverageChart = new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Tests',
+                        data: coverageData,
+                        backgroundColor: '#F16B24',
+                        borderRadius: 4
+                    }]
+                },
+                options: { 
+                    maintainAspectRatio: false, 
+                    plugins: { legend: { display: false } },
+                    scales: { 
+                        y: { beginAtZero: true, grid: { color: '#f3f4f6' } },
+                        x: { grid: { display: false }, ticks: { font: { size: 9, weight: 'bold' } } }
                     }
-                    
-                    if (i === taskDayIndex) {
-                        const bar = document.createElement('div');
-                        bar.className = 'gantt-bar bg-kare-orange';
-                        cell.appendChild(bar);
-                    }
-                    
-                    row.appendChild(cell);
                 }
-
-                body.appendChild(row);
             });
 
-            // Today Marker
-            const today = new Date(); 
-            if (today >= minDate && today <= maxDate) {
-                const todayOffset = (today - minDate) / (1000 * 60 * 60 * 24);
-                const line = document.createElement('div');
-                line.className = 'today-line';
-                line.style.left = `${sidebarWidth + (todayOffset * dayWidth)}px`;
-                body.appendChild(line);
-            }
+            executionChart = new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Untested', 'Executed (Passed/IP)'],
+                    datasets: [{
+                        data: executionStats,
+                        backgroundColor: ['#e5e7eb', '#F16B24'],
+                        borderWidth: 0
+                    }]
+                },
+                options: { 
+                    maintainAspectRatio: false, 
+                    cutout: '75%',
+                    plugins: { legend: { position: 'bottom', labels: { boxWidth: 10, font: { size: 10 } } } }
+                }
+            });
         }
+
+        function processCSV(csvText) {
+            const lines = csvText.split(/\r?\n/);
+            let stories = [];
+            let bugs = [];
+            let currentStory = null;
+            let totalTests = 0;
+            let untestedCount = 0;
+            let executedCount = 0;
+
+            lines.forEach((line) => {
+                if (!line.trim()) return;
+                const parts = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                if (parts.length < 4) return;
+
+                const state = parts[0].replace(/"/g, '').trim();
+                const id = parts[1].replace(/"/g, '').trim();
+                const type = parts[2].replace(/"/g, '').trim();
+                const title = parts[3].replace(/"/g, '').trim();
+
+                if (type === 'User Story App') {
+                    currentStory = { id: id, title: title, testCount: 0, bugCount: 0 };
+                    stories.push(currentStory);
+                } else if (type === 'Test Case' && currentStory) {
+                    currentStory.testCount++;
+                    totalTests++;
+                    if (state === 'Untested') untestedCount++;
+                    else executedCount++;
+                } else if (type === 'Bug') {
+                    bugs.push({ id: id, title: title });
+                    if (currentStory) currentStory.bugCount++;
+                }
+            });
+
+            // Lógica de cobertura: Historias con tests vs Historias sin tests
+            const coveredStories = stories.filter(s => s.testCount > 0).length;
+            const emptyStories = stories.filter(s => s.testCount === 0).length;
+
+            document.getElementById('stat-us-covered').innerText = coveredStories;
+            document.getElementById('stat-us-remaining').innerText = emptyStories;
+            document.getElementById('stat-tc').innerText = totalTests;
+            document.getElementById('stat-bugs').innerText = bugs.length;
+            
+            const totalStories = stories.length;
+            const progressPercent = totalStories > 0 ? (coveredStories / totalStories) * 100 : 0;
+            document.getElementById('us-progress-fill').style.width = progressPercent + '%';
+
+            // Tabla de historias
+            const tableBody = document.getElementById('stories-table-body');
+            tableBody.innerHTML = '';
+            stories.forEach(s => {
+                const shortTitle = s.title.includes(':') ? s.title.split(':')[1].trim() : s.title;
+                tableBody.innerHTML += `
+                    <tr class="border-b hover:bg-orange-50 transition-colors">
+                        <td class="p-3"><p class="font-bold text-gray-700">${shortTitle}</p><p class="text-[9px] text-gray-400 font-mono">ID: ${s.id}</p></td>
+                        <td class="p-3 text-center font-black text-base">${s.testCount}</td>
+                        <td class="p-3 text-center text-red-600 font-black text-base">${s.bugCount || 0}</td>
+                    </tr>`;
+            });
+
+            // Tabla de bugs
+            const bugTableBody = document.getElementById('bug-table-body');
+            bugTableBody.innerHTML = '';
+            if (bugs.length === 0) {
+                bugTableBody.innerHTML = '<tr><td colspan="2" class="p-10 text-center text-gray-400 italic">No bugs detected</td></tr>';
+            } else {
+                bugs.forEach(b => {
+                    bugTableBody.innerHTML += `
+                        <tr class="border-b hover:bg-red-50 transition-colors">
+                            <td class="p-3 font-mono text-[10px] text-gray-400">${b.id}</td>
+                            <td class="p-3 font-medium text-gray-700 leading-tight">${b.title}</td>
+                        </tr>`;
+                });
+            }
+
+            // Charts
+            const chartLabels = stories.map(s => {
+                const name = s.title.includes(':') ? s.title.split(':')[1].trim() : s.title;
+                return name.length > 15 ? name.substring(0, 15) + '...' : name;
+            });
+            initCharts(chartLabels, stories.map(s => s.testCount), [untestedCount, executedCount]);
+        }
+
+        window.onload = function() {
+            document.getElementById('csvInput').addEventListener('change', function(e) {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (e) => processCSV(e.target.result);
+                reader.readAsText(file);
+            });
+        };
     </script>
 </body>
 </html>
